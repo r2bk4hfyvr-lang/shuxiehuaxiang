@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>书写画像</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --ink:#1d1b18;
+    --muted:#777065;
+    --hair:#eae4d9;
+    --accent:#2b4a70;
+  }
+  html,body{margin:0}
+  body{
+    background:#fff;
+    color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:15.5px;
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  .serif{font-family:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+  .wrap{max-width:620px;margin:0 auto;padding:52px 24px 96px}
+
+  .brand{font-size:13px;letter-spacing:.16em;color:var(--muted);margin-bottom:46px}
+  .brand b{color:var(--ink);font-weight:600;letter-spacing:.1em}
+
+  .screen{display:none}
+  .screen.is-active{display:block;animation:fade .4s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  h1{
+    font-size:clamp(25px,4.4vw,36px);line-height:1.52;font-weight:600;
+    letter-spacing:.005em;margin:0 0 14px;
+  }
+  .hint{margin:0 0 34px;color:var(--muted);font-size:14.5px}
+
+  .drop{
+    display:block;width:100%;text-align:center;background:#fcfaf6;
+    border:1px dashed #d8d0c2;border-radius:14px;padding:46px 20px;
+    transition:border-color .2s,background .2s;
+  }
+  .drop:hover{border-color:#b9ae9b;background:#fdfbf7}
+  .drop.is-drag{border-color:var(--accent);background:#f4f7fb}
+  .drop svg{width:34px;height:34px;color:#c2b8a5}
+  .drop-t{font-size:15px;font-weight:600;margin:12px 0 2px}
+  .drop-s{font-size:13px;color:var(--muted);margin:0}
+  .drop input{display:none}
+
+  .field{
+    display:flex;align-items:center;gap:12px;margin-top:24px;
+    border-bottom:1px solid var(--hair);padding-bottom:7px;
+  }
+  .field span{font-size:13.5px;color:var(--muted);white-space:nowrap;flex:none}
+  .field input{
+    flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:15.5px;
+    color:var(--ink);padding:1px 0;
+  }
+  .field input::placeholder{color:#c0b7a7}
+  .field:focus-within{border-bottom-color:var(--accent)}
+
+  .row{display:flex;align-items:center;gap:18px;margin-top:24px;flex-wrap:wrap}
+  .err{color:#8f5622;font-size:13.5px;margin:14px 0 0;min-height:0}
+
+  .btn{
+    border:0;border-radius:999px;padding:11px 26px;font-size:15px;font-weight:600;
+    background:var(--ink);color:#fff;transition:opacity .16s,transform .16s;
+  }
+  .btn:hover{opacity:.88;transform:translateY(-1px)}
+  .btn[disabled]{opacity:.4;cursor:not-allowed;transform:none}
+  .quiet{
+    background:none;border:0;padding:0;color:var(--muted);font-size:13.5px;
+    text-decoration:underline;text-decoration-color:#dcd4c5;text-underline-offset:4px;
+  }
+  .quiet:hover{color:var(--ink)}
+
+  .shot{
+    display:block;width:100%;max-height:280px;object-fit:contain;
+    border:1px solid var(--hair);border-radius:12px;background:#fff;
+  }
+  .bar{height:3px;background:#eee9df;border-radius:99px;overflow:hidden;margin:26px 0 12px}
+  .bar i{display:block;height:100%;width:8%;background:var(--accent);border-radius:99px;transition:width .5s ease}
+  .step-line{font-size:14px;color:var(--muted);margin:0}
+
+  .rep-head{margin-bottom:8px}
+  .rep-head h2{font-size:clamp(23px,3.6vw,29px);margin:0 0 6px;font-weight:600}
+  .rep-head .when{font-size:13px;color:var(--muted);margin:0}
+
+  .lead{
+    font-size:16px;line-height:1.95;margin:22px 0 32px;padding-bottom:30px;
+    border-bottom:1px solid var(--hair);
+  }
+
+  .item{padding:26px 0;border-bottom:1px solid var(--hair)}
+  .item:last-of-type{border-bottom:0}
+  .item-h{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+  .no{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#b3aa9b;letter-spacing:.06em}
+  .item-h h3{margin:0;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .big{font-size:27px;font-weight:600;line-height:1.5;margin:0 0 4px;letter-spacing:-.01em}
+  .big em{font-style:normal;font-size:15px;font-weight:400;color:var(--muted);margin-left:4px}
+
+  .prose p{margin:0 0 14px;font-size:16px;line-height:1.92;color:#2a2620}
+  .prose p:last-child{margin-bottom:0}
+  .prose q{quotes:"「" "」";font-style:normal;color:#1d1b18}
+
+  .fb{padding-top:30px}
+  .fb h3{font-size:15px;margin:0 0 14px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{
+    border:1px solid #ded6c8;background:#fff;border-radius:999px;padding:8px 18px;
+    font-size:14px;color:#4a443b;transition:all .16s;
+  }
+  .chip:hover{border-color:#b9ae9b}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .thanks{font-size:15px;color:#2a2620;margin:0}
+  .rep-actions{margin-top:34px}
+
+  @media (max-width:520px){
+    .wrap{padding:36px 20px 72px}
+    .brand{margin-bottom:34px}
+    .drop{padding:38px 16px}
+    .big{font-size:24px}
+    .prose p{font-size:15.5px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+  @media print{.brand,.rep-actions,.fb{display:none!important}.wrap{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand"><b>书写画像</b></div>
+
+  <!-- 1 上传 -->
+  <section class="screen is-active" id="screen-intro">
+    <h1 class="serif">请在无格子白纸上，<br>写下你最想说的或者最喜欢的一句话。</h1>
+    <p class="hint">写好后拍一张，整句入镜。</p>
+
+    <button class="drop" id="drop" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+        <path d="M14 3v5h5"/><path d="M9 13h6M9 16.5h4"/>
+      </svg>
+      <div class="drop-t">上传照片</div>
+      <p class="drop-s">点击选择，或把图片拖进来</p>
+      <input type="file" id="fileInput" accept="image/*">
+    </button>
+
+    <label class="field" for="sentence">
+      <span>原句</span>
+      <input id="sentence" type="text" maxlength="90" autocomplete="off" placeholder="把写的那句话打一遍，用来读内容">
+    </label>
+
+    <p class="err" id="err" role="alert"></p>
+
+    <div class="row">
+      <button class="quiet" id="demoBtn" type="button">先看一份示例</button>
+    </div>
+  </section>
+
+  <!-- 2 分析 -->
+  <section class="screen" id="screen-loading">
+    <img class="shot" id="previewImg" alt="你上传的书写样本">
+    <div class="bar"><i id="bar"></i></div>
+    <p class="step-line" id="stepLine">正在读取…</p>
+  </section>
+
+  <!-- 3 报告 -->
+  <section class="screen" id="screen-report">
+    <div class="rep-head">
+      <h2>你的书写画像</h2>
+      <p class="when" id="when"></p>
+    </div>
+
+    <p class="lead" id="lead"></p>
+
+    <div id="items"></div>
+
+    <section class="fb" id="fb">
+      <h3>像不像你？</h3>
+      <div class="chips" id="chips">
+        <button class="chip" type="button" data-val="very" aria-pressed="false">像</button>
+        <button class="chip" type="button" data-val="partly" aria-pressed="false">有一点</button>
+        <button class="chip" type="button" data-val="off" aria-pressed="false">不像</button>
+      </div>
+      <button class="btn" id="fbSubmit" type="button" disabled>提交</button>
+    </section>
+
+    <div class="rep-actions">
+      <button class="quiet" id="againBtn" type="button">重新上传</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+
+  var state = { objectUrl: null, stats: null, text: "", vote: null };
+  var FB_HTML = $("#fb").innerHTML;
+
+  var errTimer = null;
+  function warn(msg) {
+    var el = $("#err");
+    el.textContent = msg;
+    clearTimeout(errTimer);
+    errTimer = setTimeout(function () { el.textContent = ""; }, 4200);
+  }
+
+  function show(id) {
+    $$(".screen").forEach(function (s) { s.classList.toggle("is-active", s.id === id); });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ================= 上传 ================= */
+  var drop = $("#drop"), fileInput = $("#fileInput");
+
+  drop.addEventListener("click", function (e) { if (e.target !== fileInput) fileInput.click(); });
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]);
+    fileInput.value = "";
+  });
+  ["dragenter", "dragover"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("is-drag"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("is-drag"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+  window.addEventListener("dragover", function (e) { e.preventDefault(); });
+  window.addEventListener("drop", function (e) {
+    e.preventDefault();
+    if (!$("#screen-intro").classList.contains("is-active")) return;
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+
+  function handleFile(file) {
+    if (!file.type || file.type.indexOf("image/") !== 0) { warn("请上传图片文件（JPG / PNG）"); return; }
+    if (file.size > 15 * 1024 * 1024) { warn("图片太大了，压缩一下再试"); return; }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      if (state.objectUrl && state.objectUrl.indexOf("blob:") === 0) URL.revokeObjectURL(state.objectUrl);
+      state.objectUrl = url;
+      startFlow(img);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); warn("这张图读不出来，换一张试试"); };
+    img.src = url;
+  }
+
+  /* ================= 形态测量 ================= */
+  function measure(img) {
+    var MAX = 900;
+    var w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+    var scale = Math.min(1, MAX / Math.max(w0, h0));
+    var w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+
+    var cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    var px = ctx.getImageData(0, 0, w, h).data;
+    var n = w * h, gray = new Uint8ClampedArray(n), hist = new Uint32Array(256);
+    for (var i = 0; i < n; i++) {
+      var alpha = px[i * 4 + 3] / 255;
+      var v = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) * alpha + 255 * (1 - alpha);
+      gray[i] = v; hist[v | 0]++;
+    }
+
+    /* --- Otsu --- */
+    var sumAll = 0;
+    for (var t = 0; t < 256; t++) sumAll += t * hist[t];
+    var wB = 0, sumB = 0, best = -1, thr = 128;
+    for (var t2 = 0; t2 < 256; t2++) {
+      wB += hist[t2]; if (!wB) continue;
+      var wF = n - wB; if (!wF) break;
+      sumB += t2 * hist[t2];
+      var mB = sumB / wB, mF = (sumAll - sumB) / wF;
+      var vb = wB * wF * (mB - mF) * (mB - mF);
+      if (vb > best) { best = vb; thr = t2; }
+    }
+    thr = clamp(thr, 80, 205);
+
+    var mask = new Uint8Array(n), ink = 0;
+    var minX = w, maxX = -1, minY = h, maxY = -1, inkGray = 0;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var k = y * w + x;
+        if (gray[k] < thr) {
+          mask[k] = 1; ink++; inkGray += gray[k];
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+    }
+    var inkPct = (ink / n) * 100;
+    if (maxX < 0) { minX = 0; maxX = w - 1; minY = 0; maxY = h - 1; }
+    inkGray = ink ? inkGray / ink : 0;
+
+    /* --- 笔画粗细：行内游程中位数 --- */
+    var runs = [];
+    for (var yy = minY; yy <= maxY; yy++) {
+      var run = 0;
+      for (var xx = minX; xx <= maxX; xx++) {
+        if (mask[yy * w + xx]) run++;
+        else { if (run > 0 && run <= 40) runs.push(run); run = 0; }
+      }
+      if (run > 0 && run <= 40) runs.push(run);
+    }
+    runs.sort(function (a, b) { return a - b; });
+    var strokeRun = runs.length ? runs[Math.floor(runs.length * 0.5)] : Math.max(1, h * 0.006);
+
+    /* --- 距离变换：量笔锋（笔画宽窄的收放） --- */
+    var INF = 1e6;
+    var dt = new Float32Array(n);
+    for (var i2 = 0; i2 < n; i2++) dt[i2] = mask[i2] ? INF : 0;
+    var x8, y8, kk, cand;
+    for (y8 = 1; y8 < h - 1; y8++) {
+      for (x8 = 1; x8 < w - 1; x8++) {
+        kk = y8 * w + x8;
+        if (dt[kk] === 0) continue;
+        cand = Math.min(dt[kk - 1], dt[kk - w], dt[kk - w - 1] + 0.4142, dt[kk - w + 1] + 0.4142);
+        if (cand + 1 < dt[kk]) dt[kk] = cand + 1;
+      }
+    }
+    for (y8 = h - 2; y8 > 0; y8--) {
+      for (x8 = w - 2; x8 > 0; x8--) {
+        kk = y8 * w + x8;
+        if (dt[kk] === 0) continue;
+        cand = Math.min(dt[kk + 1], dt[kk + w], dt[kk + w - 1] + 0.4142, dt[kk + w + 1] + 0.4142);
+        if (cand + 1 < dt[kk]) dt[kk] = cand + 1;
+      }
+    }
+
+    var dSum = 0, dSum2 = 0, dCnt = 0, dStep = Math.max(1, Math.round(ink / 24000)), dSeen = 0;
+    for (var y9 = minY; y9 <= maxY; y9++) {
+      for (var x9 = minX; x9 <= maxX; x9++) {
+        if (!mask[y9 * w + x9]) continue;
+        dSeen++;
+        if (dSeen % dStep !== 0) continue;
+        var dv = dt[y9 * w + x9];
+        dSum += dv; dSum2 += dv * dv; dCnt++;
+      }
+    }
+    var dMean = dCnt ? dSum / dCnt : 1;
+    var dStd = dCnt ? Math.sqrt(Math.max(0, dSum2 / dCnt - dMean * dMean)) : 0;
+    var penCV = dMean > 0.2 ? dStd / dMean : 0;      // 笔画宽窄的变化度 = 笔锋强度
+    var strokePx = Math.max(1, dMean > 0.2 ? 2 * dMean : strokeRun);   // 亚像素级笔画宽度
+
+    /* --- Sobel 方向直方图：量方折 / 圆转 --- */
+    var bins = new Float64Array(18), magSum = 0, diagSum = 0, magCnt = 0;
+    for (var y10 = 1; y10 < h - 1; y10++) {
+      for (var x10 = 1; x10 < w - 1; x10++) {
+        var o = y10 * w + x10;
+        var gx = (gray[o - w + 1] + 2 * gray[o + 1] + gray[o + w + 1]) -
+                 (gray[o - w - 1] + 2 * gray[o - 1] + gray[o + w - 1]);
+        var gy = (gray[o + w - 1] + 2 * gray[o + w] + gray[o + w + 1]) -
+                 (gray[o - w - 1] + 2 * gray[o - w] + gray[o - w + 1]);
+        var mag = Math.abs(gx) + Math.abs(gy);
+        if (mag < 60) continue;
+        var ang = Math.atan2(gy, gx);
+        if (ang < 0) ang += Math.PI;
+        if (ang >= Math.PI) ang -= Math.PI;
+        var bi = Math.min(17, (ang / Math.PI * 18) | 0);
+        bins[bi] += mag;
+        magSum += mag; magCnt++;
+        if (bi === 4 || bi === 5 || bi === 13 || bi === 14) diagSum += mag;
+      }
+    }
+    var peakBin = 0;
+    for (var b = 0; b < 18; b++) if (bins[b] > peakBin) peakBin = bins[b];
+    var dirConc = magSum > 0 ? peakBin / magSum : 0;      // 方向集中度：高 = 横平竖直、方折
+    var diagFrac = magSum > 0 ? diagSum / magSum : 0;     // 斜向笔画占比
+
+    /* --- 行带切分 --- */
+    var rowSum = new Float64Array(h);
+    for (var y11 = minY; y11 <= maxY; y11++) {
+      var s = 0;
+      for (var x11 = minX; x11 <= maxX; x11++) s += mask[y11 * w + x11];
+      rowSum[y11] = s;
+    }
+    var peak = 0;
+    for (var y12 = minY; y12 <= maxY; y12++) if (rowSum[y12] > peak) peak = rowSum[y12];
+    var bands = [], inBand = false, bandStart = 0;
+    for (var y13 = minY; y13 <= maxY; y13++) {
+      var on = rowSum[y13] > peak * 0.10;
+      if (on && !inBand) { inBand = true; bandStart = y13; }
+      if (!on && inBand) {
+        inBand = false;
+        if (y13 - bandStart > h * 0.015) bands.push([bandStart, y13 - 1]);
+      }
+    }
+    if (inBand && maxY - bandStart > h * 0.015) bands.push([bandStart, maxY]);
+    var merged = [];
+    for (var ib = 0; ib < bands.length; ib++) {
+      var cur = bands[ib];
+      if (merged.length && cur[0] - merged[merged.length - 1][1] < h * 0.02) {
+        merged[merged.length - 1][1] = cur[1];
+      } else merged.push([cur[0], cur[1]]);
+    }
+    bands = merged;
+    var lineCount = Math.max(1, bands.length);
+
+    /* --- 行间距 + 字间距 + 字高 --- */
+    function median(arr) {
+      if (!arr.length) return 0;
+      var a = arr.slice().sort(function (x, y) { return x - y; });
+      var mid = a.length >> 1;
+      return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+    }
+
+    var glyphW = [], glyphH = [], gapVals = [], bandGeom = [];
+    for (var b2 = 0; b2 < bands.length; b2++) {
+      var y0 = bands[b2][0], y1 = bands[b2][1];
+      var bandH = y1 - y0 + 1;
+      var cols = new Float64Array(w);
+      for (var yb = y0; yb <= y1; yb++) {
+        for (var xb = minX; xb <= maxX; xb++) if (mask[yb * w + xb]) cols[xb]++;
+      }
+
+      /* 先切出笔画段 */
+      var thrCol = Math.max(1, bandH * 0.06);
+      var segs = [];
+      var segStart = -1;
+      for (var xc = minX; xc <= maxX + 1; xc++) {
+        var has = xc <= maxX && cols[xc] > thrCol;
+        if (has) {
+          if (segStart < 0) segStart = xc;
+        } else if (segStart >= 0) {
+          var segEnd = xc;
+          if (segEnd - segStart >= 2) {
+            var gTop = y1, gBot = y0;
+            for (var yg = y0; yg <= y1; yg++) {
+              for (var xg = segStart; xg < segEnd; xg++) {
+                if (mask[yg * w + xg]) { if (yg < gTop) gTop = yg; if (yg > gBot) gBot = yg; }
+              }
+            }
+            segs.push({ x0: segStart, x1: segEnd, top: gTop, bot: gBot });
+          }
+          segStart = -1;
+        }
+      }
+
+      /* 再把同一字内部的碎段合并成「字」：间隔小于 0.16 字高就算同一个字 */
+      var mergeT = bandH * 0.16;
+      var cells = [];
+      for (var sg = 0; sg < segs.length; sg++) {
+        var cur = segs[sg];
+        var last = cells[cells.length - 1];
+        if (last && cur.x0 - last.x1 < mergeT) {
+          last.x1 = cur.x1;
+          if (cur.top < last.top) last.top = cur.top;
+          if (cur.bot > last.bot) last.bot = cur.bot;
+        } else {
+          cells.push({ x0: cur.x0, x1: cur.x1, top: cur.top, bot: cur.bot });
+        }
+      }
+
+      var botList = [], topList = [], hList = [];
+      for (var ci = 0; ci < cells.length; ci++) {
+        var cw = cells[ci].x1 - cells[ci].x0;
+        var chh = cells[ci].bot - cells[ci].top + 1;
+        glyphW.push(cw); glyphH.push(chh);
+        botList.push(cells[ci].bot); topList.push(cells[ci].top); hList.push(chh);
+        if (ci > 0) gapVals.push(cells[ci].x0 - cells[ci - 1].x1);
+      }
+      if (botList.length) {
+        bandGeom.push({ top: median(topList), bot: median(botList), h: median(hList), bots: botList });
+      }
+    }
+
+    var glyphHMean = median(glyphH);
+    var glyphHCV = 0;
+    if (glyphH.length > 2 && glyphHMean > 0) {
+      var sd = 0;
+      for (var ig = 0; ig < glyphH.length; ig++) sd += Math.pow(glyphH[ig] - glyphHMean, 2);
+      glyphHCV = Math.sqrt(sd / glyphH.length) / glyphHMean;
+    }
+
+    /* 整齐度：每一行内部，字的落点相对该行基准线的浮动 */
+    var alignCV = 0;
+    if (bandGeom.length && glyphHMean > 0) {
+      var acc = 0, cntB = 0;
+      for (var bg = 0; bg < bandGeom.length; bg++) {
+        var bots = bandGeom[bg].bots;
+        if (bots.length < 3) continue;
+        var bm = median(bots);
+        var inl = bots.filter(function (b) { return Math.abs(b - bm) < glyphHMean * 0.3; });
+        if (inl.length < 3) continue;
+        var bv = 0;
+        for (var it = 0; it < inl.length; it++) bv += Math.pow(inl[it] - bm, 2);
+        acc += Math.sqrt(bv / inl.length);
+        cntB++;
+      }
+      if (cntB) alignCV = (acc / cntB) / glyphHMean;
+    }
+
+    var gwMedian = median(glyphW);
+    var gapsArr = gapVals.filter(function (g) { return g > 0 && g < w * 0.35; });
+    var charGap = null;
+    if (gapsArr.length >= 3 && gwMedian > 0) {
+      charGap = median(gapsArr) / gwMedian;
+    }
+
+    /* 行间距：用每行字的上下沿中位数算，避开抖动和标点 */
+    var lineGap = null;
+    if (bandGeom.length >= 2) {
+      var gapsLine = [], hs = [];
+      for (var lb = 1; lb < bandGeom.length; lb++) {
+        gapsLine.push(Math.max(0, bandGeom[lb].top - bandGeom[lb - 1].bot));
+        hs.push(bandGeom[lb - 1].bot - bandGeom[lb - 1].top);
+      }
+      var hMed = median(hs);
+      if (hMed > 0) lineGap = median(gapsLine) / hMed;
+    }
+
+    /* --- 倾斜角：垂直投影方差最大化 --- */
+    var inkPts = [], stride = Math.max(1, Math.round(ink / 26000)), seen = 0;
+    for (var y14 = minY; y14 <= maxY; y14++) {
+      for (var x14 = minX; x14 <= maxX; x14++) {
+        if (mask[y14 * w + x14]) { seen++; if (seen % stride === 0) inkPts.push(x14, y14); }
+      }
+    }
+    if (inkPts.length < 40) {
+      for (var y15 = minY; y15 <= maxY; y15 += 2) {
+        for (var x15 = minX; x15 <= maxX; x15 += 2) {
+          if (mask[y15 * w + x15]) inkPts.push(x15, y15);
+        }
+      }
+    }
+    var bestAngle = 0, bestScore = -1;
+    if (inkPts.length >= 20) {
+      for (var ang = -14; ang <= 14; ang += 2) {
+        var tn = Math.tan((ang * Math.PI) / 180);
+        var c2 = new Float64Array(w + 200);
+        for (var p = 0; p < inkPts.length; p += 2) {
+          var u = Math.round(inkPts[p] + inkPts[p + 1] * tn) + 100;
+          if (u >= 0 && u < c2.length) c2[u]++;
+        }
+        var sc = 0;
+        for (var cc = 0; cc < c2.length; cc++) sc += c2[cc] * c2[cc];
+        if (sc > bestScore) { bestScore = sc; bestAngle = ang; }
+      }
+    }
+
+    /* --- 基线走向 --- */
+    var sx = 0, sy = 0, sxx = 0, sxy = 0, cnt = 0;
+    for (var x16 = minX; x16 <= maxX; x16++) {
+      var by = -1;
+      for (var y16 = maxY; y16 >= minY; y16--) { if (mask[y16 * w + x16]) { by = y16; break; } }
+      if (by >= 0) { sx += x16; sy += by; sxx += x16 * x16; sxy += x16 * by; cnt++; }
+    }
+    var skew = 0;
+    if (cnt > 20) {
+      var den = cnt * sxx - sx * sx;
+      if (den !== 0) skew = (Math.atan((cnt * sxy - sx * sy) / den) * 180) / Math.PI;
+    }
+
+    return {
+      srcW: w0, srcH: h0, inkPct: inkPct, inkGray: inkGray,
+      strokePx: strokePx,
+      strokeRel: glyphHMean > 0 ? strokePx / glyphHMean : strokePx / h,   // 笔画/字高，与拍摄距离无关
+      penCV: penCV, dirConc: dirConc, diagFrac: diagFrac,
+      lineCount: lineCount, lineGap: lineGap, charGap: charGap,
+      glyphHMean: glyphHMean, glyphHCV: glyphHCV, alignCV: alignCV, glyphCount: glyphW.length,
+      slant: bestAngle, skew: skew,
+      marginRatio: (minX + (w - 1 - maxX)) / (2 * w)
+    };
+  }
+
+  /* ================= 文字内容分析 ================= */
+  var T = {
+    past: ["曾经", "以前", "过去", "那年", "小时候", "从前", "当初", "后来", "记得", "已经"],
+    future: ["希望", "以后", "将来", "未来", "明天", "明年", "会", "一定", "想要", "期待", "向往", "继续", "往前", "一直", "有一天"],
+    now: ["现在", "此刻", "今天", "当下", "目前", "正在"],
+    pos: ["喜欢", "开心", "幸福", "快乐", "美好", "感谢", "温暖", "勇敢", "值得", "自由", "温柔", "安静", "安定", "踏实"],
+    neg: ["累", "难过", "孤独", "害怕", "焦虑", "失望", "痛", "烦", "后悔", "压力", "疲惫", "委屈", "压抑", "撑不住", "不行"],
+    abs: ["一定", "必须", "永远", "绝不", "所有", "总是", "从来", "绝对", "只能", "非要"],
+    hedge: ["也许", "可能", "希望", "尽量", "大概", "或许", "有点", "好像", "应该", "差不多", "但愿", "试着"],
+    abstr: ["人生", "意义", "时间", "自由", "成长", "未来", "世界", "自己", "生活", "梦想", "价值", "幸福", "选择", "方向", "答案", "陪伴", "远方"],
+    rel: ["我们", "一起", "家人", "朋友", "陪", "身边", "彼此", "你们", "你"],
+    ask: ["要", "得", "应该", "必须", "别", "不要", "加油", "坚持", "努力"]
+  };
+
+  function hits(text, list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      if (text.indexOf(list[i]) !== -1 && out.indexOf(list[i]) === -1) out.push(list[i]);
+    }
+    return out;
+  }
+
+  function analyzeText(raw) {
+    var t = (raw || "").trim();
+    if (!t) return null;
+    var n = t.length;
+    var selfOnly = t.replace(/我们/g, "");
+    var mine = (selfOnly.match(/我/g) || []).length;
+    var ours = (t.match(/我们/g) || []).length;
+    var you = (t.replace(/你们/g, "").match(/你/g) || []).length;
+    var past = hits(t, T.past), future = hits(t, T.future), now = hits(t, T.now);
+    var pos = hits(t, T.pos), neg = hits(t, T.neg);
+    var abs = hits(t, T.abs), hedge = hits(t, T.hedge);
+    var abstr = hits(t, T.abstr), rel = hits(t, T.rel), ask = hits(t, T.ask);
+
+    return {
+      text: t, n: n,
+      question: /[？?]|吗|呢/.test(t),
+      exclaim: /[！!]/.test(t),
+      contrast: /但|可是|不过|虽然|却/.test(t),
+      comma: /[，,；;]/.test(t),
+      mine: mine, ours: ours, you: you,
+      past: past, future: future, now: now,
+      pos: pos, neg: neg, abs: abs, hedge: hedge,
+      abstr: abstr, rel: rel, ask: ask,
+      quote: function (arr) { return arr.slice(0, 3).map(function (w) { return "「" + w + "」"; }).join(""); }
+    };
+  }
+
+  /* ================= 推演 ================= */
+  function derive(st, tx) {
+    var strokePct = st.strokeRel * 100;
+    var t = clamp((strokePct - 5.5) / 9, 0, 1);
+    var d = clamp((st.inkPct - 0.4) / 4.2, 0, 1);
+    var s1 = clamp(1 - Math.abs(st.skew) / 5, 0, 1);
+    var lean = clamp(Math.abs(st.slant) / 12, 0, 1);
+
+    var m = clamp(0.37 + 0.24 * t + 0.16 * s1 + 0.13 * d + 0.08 * lean, 0, 1);
+    var age, psycho;
+    if (m < 0.45) { age = "18–23"; psycho = "17–21"; }
+    else if (m < 0.56) { age = "21–26"; psycho = "21–26"; }
+    else if (m < 0.68) { age = "25–32"; psycho = "26–31"; }
+    else if (m < 0.80) { age = "30–37"; psycho = "30–36"; }
+    else { age = "34–44"; psycho = "34–42"; }
+
+    return {
+      age: age, psycho: psycho,
+      lead: leadOf(st),
+      personality: personalityOf(st),
+      content: tx ? contentOf(tx) : null
+    };
+  }
+
+  function leadOf(st) {
+    var a = Math.abs(st.slant);
+    var p = a <= 3 ? "端正" : a <= 7 ? (st.slant > 0 ? "微微前倾" : "微微回收") : (st.slant > 0 ? "明显前倾" : "明显回收");
+    var b = Math.abs(st.skew) > 0.8 ? (st.skew > 0 ? "整行往上走" : "整行往下沉") : "一行写得平";
+    var c = st.inkGray > 120 ? "下笔偏轻" : st.inkGray > 70 ? "下笔不轻不重" : "下笔很实";
+    return "字迹" + p + "，" + b + "，" + c + "。";
+  }
+
+  /* ---------- 性格：倾斜 → 笔锋与弯折 → 行间距 → 字间距 → 风格 ---------- */
+  function personalityOf(st) {
+    var P = [];
+    var strokePct = st.strokeRel * 100;
+
+    /* 1 倾斜 */
+    var s = st.slant, a = Math.abs(s);
+    var p1;
+    if (a < 3) {
+      p1 = "先说倾斜。你的字基本是正的，竖画不往两边倒，" +
+        (Math.abs(st.skew) <= 0.8 ? "一整行写下来也不见飘。" : "只是整行" + (st.skew > 0 ? "略微往上走。" : "有一点点往下沉。"));
+      p1 += "这种写法的人，情绪多半收在里面，遇事先在心里过一遍再说出口；规矩感强，不太把话说满，" +
+        "好处是稳、不容易出错，代价是有时候别人摸不准你在想什么。";
+    } else if (s >= 3 && s < 7) {
+      p1 = "先说倾斜。你的字整体往前倾了大约 " + Math.round(s) + " 度，是那种愿意往人前凑一点的写法。";
+      p1 += "前倾的人表达欲通常不低，想被听见，也容易被期待推着走；主动性是它的长处，代价就是偶尔急了一点，" +
+        "话可能比判断先到。";
+    } else if (s >= 7) {
+      p1 = "先说倾斜。你的字倾得很明显，差不多 " + Math.round(s) + " 度，几乎是在往前冲。";
+      p1 += "这种笔势的人心里想什么，笔下就有什么，行动快过权衡，感染力强；相应地把情绪也放在前面，容易先热起来，" +
+        "再回头收拾细节。";
+    } else if (s <= -7) {
+      p1 = "先说倾斜。你的字明显往回收，大约 " + Math.round(-s) + " 度。";
+      p1 += "收着写的人把情绪放在自己那一边，先观察再表态，很少主动索取；稳是稳，只是不太容易让人走近，" +
+        "也容易把需要说成不需要。";
+    } else {
+      p1 = "先说倾斜。你的字稍微往回收，大约 " + Math.round(-s) + " 度。";
+      p1 += "这类写法常见于做事先想后果的人：不轻易许诺，也不轻易翻脸，别人跟你相处会觉得有分寸。";
+    }
+    P.push(p1);
+
+    /* 2 笔锋与弯折 */
+    var p2 = "再看笔锋和弯折。";
+    if (st.penCV > 0.46) {
+      p2 += "你起笔按得重、收笔提得轻，笔画的宽窄差拉得很开，收放都在外面——这是有锋芒的写法。";
+      p2 += "它通常对应一种" + "「来了就认真、走时也干脆」的节奏：做事有轻重，情绪来得直接，该表态的时候不含糊；" +
+        "但也意味着不太会藏，好的坏的一眼就看得出来。";
+    } else if (st.penCV > 0.3) {
+      p2 += "你的笔画有轻有重，但不夸张，起笔收笔都留了一点余地。";
+      p2 += "这种笔势的人一般有分寸感：能用力的时候用力，该收的时候也收得住，不太会被人一眼看穿，也不至于让人猜。";
+    } else {
+      p2 += "你的笔画从头到尾粗细差不多，收笔不拖尾巴，压得住纸，但不使劲。";
+      p2 += "匀净的线条通常属于内里平稳的人：情绪不太大起大落，做事按部就班；好处是可靠，代价是少一点冲劲。";
+    }
+    if (st.dirConc > 0.17) {
+      p2 += "转折处偏方，横是横、竖是竖，起收都咬得住，甚至有点硬。";
+      p2 += "方折多的人原则性强，说一是一，做事干脆利落；只是认死理的时候也明显，不太容易被说服。";
+    } else if (st.dirConc > 0.115) {
+      p2 += "转折方圆之间，该折的地方折，该转的地方转，笔画方向不算集中也不算散。";
+      p2 += "这是比较有弹性的写法，通常对应" + "「讲原则但能商量」的性格，遇到冲突会先找台阶而不是硬碰。";
+    } else {
+      p2 += "你的笔画绕得多、圆转为主，很少出现硬拐角" +
+        (st.diagFrac > 0.32 ? "，斜向的连带笔画也明显。" : "。");
+      p2 += "圆转的线条通常属于好相处的人：变通、不爱正面冲突、愿意绕着解决问题；只是边界容易被人一步步推开，" +
+        "拒绝的话说不出口。";
+    }
+    P.push(p2);
+
+    /* 3 行间距 + 字间距 */
+    var p3 = "";
+    if (st.lineGap != null) {
+      if (st.lineGap > 0.85) {
+        p3 += "行距很宽，中间差不多能塞下一整行字。";
+        p3 += "行距松的人需要自己的空间，事情和情绪都要有缓冲区，被打断会不舒服；好处是不闷人，代价是节奏偏慢。";
+      } else if (st.lineGap > 0.45) {
+        p3 += "行距舒展，既不挤也不散。";
+        p3 += "这个距离通常属于会安排的人：给自己留余地，也给事情留步骤，不至于手忙脚乱。";
+      } else {
+        p3 += "行距很紧，几乎贴着上一行写。";
+        p3 += "行距紧的人做事讲效率，手上的事排得很满，容易给自己加码；冲劲之外，也常常有点喘不过气。";
+      }
+    } else {
+      var mgn = st.marginRatio * 100;
+      if (mgn > 16) p3 += "行距看不出来——只有一行字，那就看纸边的空白：两边各留了约 " + Math.round(mgn) + "%，留得相当宽。";
+      else if (mgn > 8) p3 += "行距看不出来——只有一行字，两边留白大约 " + Math.round(mgn) + "%，不多不少。";
+      else p3 += "行距看不出来——只有一行字，两边几乎没留白，字一直写到纸边。";
+      p3 += mgn > 12 ? "肯留白的人心里有退路，不把话说死；" : mgn > 8 ? "留白适中的人，做事通常有个度；" : "写满的人实在、投入，不太给自己留后手；";
+    }
+
+    if (st.charGap != null) {
+      if (st.charGap > 0.45) {
+        p3 += "字与字之间也隔得开，一个字是一个字，互不粘连。";
+        p3 += "字距疏的人边界感强，人际上保持一点距离才自在，慢热，但认了就很稳。";
+      } else if (st.charGap > 0.08) {
+        p3 += "字与字之间的距离适中，看得清是一个个独立的字。";
+        p3 += "这种字距通常属于与人相处有分寸的人：亲近但不黏，独立但不冷。";
+      } else {
+        p3 += "字与字几乎连在一起，前一个字的收笔就搭在后一个字上。";
+        p3 += "字距紧的人重视联结，怕断、怕空，愿意为关系多走一步；只是也容易把别人的事背在自己身上。";
+      }
+    } else if (st.lineGap != null) {
+      p3 += "字与字之间挨得近，中间几乎看不出停顿，说明写的时候是一口气顺下来的。";
+      p3 += "这种连着的写法通常属于思虑连贯的人，想到哪写到哪，不太打断自己。";
+    }
+    if (p3) P.push(p3);
+
+    /* 4 风格 */
+    var p4 = "最后是整体的风格。";
+    if (strokePct > 12) {
+      p4 += "你的笔画相对字高偏粗，占到了 " + f1(strokePct) + "%，下笔舍得用力，字有分量。";
+      p4 += "笔重的字通常属于心里有底、也愿意被看见的人；只是用力过猛的时候，容易把情绪一起压进去。";
+    } else if (strokePct > 7.5) {
+      p4 += "笔画相对字高在 " + f1(strokePct) + "%，不粗不细，压得住纸又留着余地。";
+      p4 += "这是比较松弛的力度，通常对应" + "「拿得起也放得下」的状态，不跟自己死磕。";
+    } else {
+      p4 += "笔画相对字高偏细，只有 " + f1(strokePct) + "%，落笔很轻。";
+      p4 += "笔轻的人谨慎、敏感，习惯先确认再动手；好处是细，代价是容易反复，事情在心里过很多遍。";
+    }
+    if (st.alignCV > 0.22) {
+      p4 += "字的高低落差明显，一行里有的起笔高、有的落笔低。";
+      p4 += "这种不齐通常和状态有关：心不定、事太多的时候，笔下就跟着上下走。";
+    } else if (st.alignCV > 0.09) {
+      p4 += "字的高低有轻微起伏，但基本压在同一条线上。";
+      p4 += "这种起伏更像活气，不是失控，说明写的时候情绪是流动的。";
+    } else {
+      p4 += "每个字的高低几乎齐平，像排过版一样。";
+      p4 += "字齐的人自控力强，喜欢把事情放在格子里；稳，但也容易紧。";
+    }
+    if (st.inkGray < 70) {
+      p4 += "墨色浓，落笔到底，是那种想留下痕迹的写法。";
+    } else if (st.inkGray > 120) {
+      p4 += "墨色偏淡，笔画薄，写的时候手是收着的。";
+    }
+    P.push(p4);
+
+    return P;
+  }
+
+  /* ---------- 内容：句式 → 时间与人称 → 情绪与力度 ---------- */
+  function contentOf(tx) {
+    var P = [];
+    var q = tx.quote;
+
+    /* 句式与语气 */
+    var s1 = "这句话一共 " + tx.n + " 个字，";
+    if (tx.question) s1 += "是一个问句——把话头抛出去，而不是把结论放下来。";
+    else if (tx.exclaim) s1 += "带着感叹号，语气是往上抬的，说的时候大概用了点力气。";
+    else s1 += "是一句陈述，说得平，不喊也不问。";
+    if (tx.contrast) {
+      s1 += "句子中间有一个转折，你把自己从绝对里拉回来了一下：先给出一个方向，又给它留了一条缝。";
+      s1 += "这种写法通常属于想得清楚、又不太愿意把话说死的人。";
+    } else if (tx.comma) {
+      s1 += "句子被逗号切成几段，节奏是一口气说完的，中间没有回头改的意思。";
+    } else {
+      s1 += "句子没断，一口气到底，说明这句话在你心里已经成形很久了。";
+    }
+    P.push(s1);
+
+    /* 时间与人称 */
+    var s2 = "";
+    if (tx.future.length && !tx.past.length) {
+      s2 += "整句话落在未来——" + q(tx.future) + "，都是往前指的。";
+      s2 += "人在顺的时候会讲当下，在盼着点什么的时候才讲以后；愿意写未来的人，通常心里还有一件没放下的事。";
+    } else if (tx.past.length && !tx.future.length) {
+      s2 += "整句话落在过去——" + q(tx.past) + "。";
+      s2 += "回头看的人不一定沉在里面，但确实还有一段没结完的账；写下来更像是在给它一个位置。";
+    } else if (tx.past.length && tx.future.length) {
+      s2 += "句子里同时有过去（" + q(tx.past) + "）和以后（" + q(tx.future) + "），是一条从这儿走到那儿的线。";
+      s2 += "这种写法的人习惯用时间给自己定位，不太会只停在情绪里。";
+    } else if (tx.now.length) {
+      s2 += "句子落在当下——" + q(tx.now) + "，说的就是眼前这一刻。";
+      s2 += "只讲眼前的人，注意力在具体的事上，不太绕远，也很少拿以后安慰自己。";
+    } else {
+      s2 += "句子里没有明显的时间词，说的是一种状态，而不是某一天。";
+      s2 += "不落在具体时间里的人，通常是想讲清楚一个感受，而不是讲一件经过。";
+    }
+
+    if (tx.ours > 0 && tx.mine === 0) {
+      s2 += "人称上用「我们」，一次也没用「我」——把关系放在了句子的正中间，自己的位置反而靠后。";
+    } else if (tx.ours > 0 && tx.mine > 0) {
+      s2 += "「我」和「我们」都在，" + (tx.mine > tx.ours ? "说自己的时候多一点，但没忘了把对方带上。" : "先想到的是「我们」，再想想自己。");
+    } else if (tx.mine >= 2) {
+      s2 += "「我」出现了 " + tx.mine + " 次，句子的重心在自己身上，你在跟自己说话。";
+    } else if (tx.mine === 1 && tx.you > 0) {
+      s2 += "句子里「我」和「你」各出现一次，把两个人放进同一句话里，是一句对外的、带指向的话。";
+    } else if (tx.mine === 1) {
+      s2 += "句子里只有一个「我」，说的是自己的事，没有把别人拉进来。";
+    } else if (tx.you > 0) {
+      s2 += "句子里有「你」，是在对某个人说，或者替某个人说。";
+    }
+    P.push(s2);
+
+    /* 情绪与力度 */
+    var s3 = "";
+    var posN = tx.pos.length, negN = tx.neg.length;
+    var hedgeUsed = false;
+    if (posN && !negN) {
+      s3 += "用词偏暖——" + q(tx.pos) + "，一句抱怨都没有。";
+      s3 += "这种句子通常出现在还能撑住的时候：不是没难处，而是不想让它占满整句。";
+    } else if (negN && !posN) {
+      s3 += "用词偏沉——" + q(tx.neg) + "，句子里有很实在的疲惫。";
+      s3 += "能把累写出来的人，其实已经承认了它，比硬撑着不说更接近恢复。";
+    } else if (negN && posN) {
+      s3 += "句子一边写着" + q(tx.pos) + "，一边写着" + q(tx.neg) + "，两种声调同时在。";
+      s3 += "这种并存不矛盾，往往正是「知道不容易，但还是想往前走」的状态。";
+    } else if (tx.hedge.length) {
+      s3 += "句子没有明显的褒贬词，但用了" + q(tx.hedge) + "这样的缓冲词——语气是克制的，只给方向，不给结论。";
+      s3 += "这样说话的人一般不想把关系逼到墙角，也不想把自己说死。";
+      hedgeUsed = true;
+    } else {
+      s3 += "句子很中性，没有明显的褒贬词。";
+      s3 += "不带情绪地写一句话，通常是想要清楚，而不是想要倾诉。";
+    }
+
+    if (!hedgeUsed && tx.abs.length) {
+      s3 += "不过你用了一些不留余地的词——" + q(tx.abs) + "，说的时候是下了决心的，也容易把自己逼得没有退路。";
+    } else if (!hedgeUsed && tx.hedge.length) {
+      s3 += "你用了" + q(tx.hedge) + "这样的缓冲词，话说得不硬，给自己也给别人留了台阶。";
+    }
+
+    if (tx.abstr.length >= 2) {
+      s3 += "另外，句子里多是抽象词（" + q(tx.abstr) + "），讲的是方向不是事件——这类人习惯先处理感受，再处理事情。";
+    }
+    if (tx.ask.length) {
+      s3 += "还有一点自我要求的意思（" + q(tx.ask) + "），你在句子里给自己派了个任务。";
+    }
+    P.push(s3);
+
+    return P;
+  }
+
+  /* ================= 流程 ================= */
+  async function startFlow(img) {
+    state.text = ($("#sentence").value || "").trim();
+    state.stats = measure(img);
+    $("#previewImg").src = state.objectUrl;
+    show("screen-loading");
+
+    var bar = $("#bar"), line = $("#stepLine");
+    var steps = ["正在读取…", "正在测量笔画与转折…", "正在切分行与字…", "正在读这句话…", "正在生成报告…"];
+    var waits = [520, 780, 720, 680, 520];
+    for (var i = 0; i < steps.length; i++) {
+      line.textContent = steps[i];
+      bar.style.width = Math.round((i / steps.length) * 88 + 8) + "%";
+      await sleep(waits[i]);
+    }
+    bar.style.width = "100%";
+    render(state.stats, state.text);
+    show("screen-report");
+  }
+
+  /* ================= 报告 ================= */
+  function render(st, text) {
+    var tx = analyzeText(text);
+    var d = derive(st, tx);
+    var now = new Date();
+
+    $("#when").textContent = now.getFullYear() + " 年 " + (now.getMonth() + 1) + " 月 " + now.getDate() + " 日";
+    $("#lead").textContent = d.lead;
+
+    var html = "";
+    html +=
+      '<article class="item">' +
+        '<div class="item-h"><span class="no">01</span><h3>实际年龄</h3></div>' +
+        '<p class="big">' + d.age + '<em>岁</em></p>' +
+      '</article>';
+    html +=
+      '<article class="item">' +
+        '<div class="item-h"><span class="no">02</span><h3>心理年龄</h3></div>' +
+        '<p class="big">' + d.psycho + '<em>岁</em></p>' +
+      '</article>';
+
+    html +=
+      '<article class="item">' +
+        '<div class="item-h"><span class="no">03</span><h3>性格</h3></div>' +
+        '<div class="prose">' + d.personality.map(function (p) { return "<p>" + p + "</p>"; }).join("") + '</div>' +
+      '</article>';
+
+    if (d.content) {
+      html +=
+        '<article class="item">' +
+          '<div class="item-h"><span class="no">04</span><h3>这句话</h3></div>' +
+          '<div class="prose">' + d.content.map(function (p) { return "<p>" + p + "</p>"; }).join("") + '</div>' +
+        '</article>';
+    }
+
+    $("#items").innerHTML = html;
+
+    state.vote = null;
+    $("#fb").innerHTML = FB_HTML;
+    bindFeedback();
+  }
+
+  function bindFeedback() {
+    $$("#chips .chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        $$("#chips .chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+        chip.setAttribute("aria-pressed", "true");
+        state.vote = chip.getAttribute("data-val");
+        $("#fbSubmit").disabled = false;
+      });
+    });
+
+    $("#fbSubmit").addEventListener("click", function () {
+      if (!state.vote) return;
+      try {
+        var key = "handwriting-profile-votes";
+        var arr = JSON.parse(localStorage.getItem(key) || "[]");
+        arr.push({ at: new Date().toISOString(), vote: state.vote, chars: state.text.length });
+        localStorage.setItem(key, JSON.stringify(arr.slice(-50)));
+      } catch (e) { /* 忽略 */ }
+      $("#fb").innerHTML = '<h3>像不像你？</h3><p class="thanks">已记下，谢谢。</p>';
+    });
+  }
+
+  /* ================= 重来 / 示例 ================= */
+  $("#againBtn").addEventListener("click", function () { show("screen-intro"); });
+
+  function runDemo() {
+    var W = 1320, H = 400;
+    var cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    var c = cv.getContext("2d");
+    c.fillStyle = "#fffefb"; c.fillRect(0, 0, W, H);
+
+    var text = "希望我们都能慢一点，但一直在往前走。";
+    c.font = '44px "KaiTi","STKaiti","Kaiti SC","楷体",serif';
+    c.fillStyle = "#241f1a";
+    c.textBaseline = "alphabetic";
+
+    var x = 142, base = 240;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i], wch = c.measureText(ch).width;
+      c.save();
+      c.translate(x + wch / 2, base + 2.5 * Math.sin(i * 0.8));
+      c.rotate(((i % 3) - 1) * 0.012);
+      c.fillText(ch, -wch / 2, 0);
+      c.restore();
+      x += wch + 12;
+    }
+
+    $("#sentence").value = text;
+    var url = cv.toDataURL("image/png");
+    var img = new Image();
+    img.onload = function () {
+      if (state.objectUrl && state.objectUrl.indexOf("blob:") === 0) URL.revokeObjectURL(state.objectUrl);
+      state.objectUrl = url;
+      startFlow(img);
+    };
+    img.src = url;
+  }
+
+  $("#demoBtn").addEventListener("click", runDemo);
+  if (location.hash === "#demo") setTimeout(runDemo, 100);
+
+})();
+</script>
+</body>
+</html>
