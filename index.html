@@ -2,8 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>书写画像</title>
+<meta name="description" content="拍一张你手写的一句话，从笔迹的倾斜、笔锋、行距、字距和写下的内容，生成一份书写画像。">
+<meta name="theme-color" content="#fffefb">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23fffefb'/%3E%3Cpath d='M8 10.5h16M16 9v15M10 18h12' stroke='%231d1b18' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="你的书写画像">
+<meta property="og:description" content="拍一张你写的一句话，看看笔迹里的自己。">
+<meta property="og:image" content="preview.png">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   *,*::before,*::after{box-sizing:border-box}
   :root{
@@ -41,16 +51,21 @@
   .hint{margin:0 0 34px;color:var(--muted);font-size:14.5px}
 
   .drop{
-    display:block;width:100%;text-align:center;background:#fcfaf6;
+    display:block;width:100%;text-align:center;background:#fcfaf6;position:relative;
     border:1px dashed #d8d0c2;border-radius:14px;padding:46px 20px;
     transition:border-color .2s,background .2s;
   }
   .drop:hover{border-color:#b9ae9b;background:#fdfbf7}
   .drop.is-drag{border-color:var(--accent);background:#f4f7fb}
+  .drop:focus-within{border-color:var(--accent);outline:2px solid rgba(43,74,112,.18);outline-offset:2px}
   .drop svg{width:34px;height:34px;color:#c2b8a5}
-  .drop-t{font-size:15px;font-weight:600;margin:12px 0 2px}
-  .drop-s{font-size:13px;color:var(--muted);margin:0}
-  .drop input{display:none}
+  .drop-t{display:block;font-size:15px;font-weight:600;margin:12px 0 2px}
+  .drop-s{display:block;font-size:13px;color:var(--muted);margin:0}
+  /* 文件输入铺满整块区域并透明：手机点哪都直接唤起「拍照 / 相册」，桌面照旧可拖拽 */
+  .drop input[type=file]{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    opacity:0;cursor:pointer;font-size:0;border:0;padding:0;margin:0;
+  }
 
   .field{
     display:flex;align-items:center;gap:12px;margin-top:24px;
@@ -109,14 +124,44 @@
   .prose q{quotes:"「" "」";font-style:normal;color:#1d1b18}
 
   .fb{padding-top:30px}
-  .fb h3{font-size:15px;margin:0 0 14px;font-weight:600;color:var(--muted);letter-spacing:.02em}
-  .chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .fb-open{
+    display:block;width:100%;text-align:center;background:#fcfaf6;border:1px solid #ded6c8;
+    border-radius:12px;padding:14px 18px;font-size:14.5px;color:#2a2620;
+    transition:border-color .16s,background .16s;
+  }
+  .fb-open:hover{border-color:#b9ae9b;background:#fdfbf7}
+  .fb-open[aria-expanded="true"]{background:#fff;border-color:#cfc6b6}
+  .fb-panel{margin-top:8px}
+  .fb-row{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:12px 2px;border-bottom:1px solid var(--hair);
+  }
+  .fb-row:last-child{border-bottom:0}
+  .fb-lab{min-width:0;font-size:14px;line-height:1.5}
+  .fb-lab b{display:block;font-weight:600;color:#2a2620}
+  .fb-lab span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .fb-btns{display:flex;gap:6px;flex-shrink:0}
   .chip{
     border:1px solid #ded6c8;background:#fff;border-radius:999px;padding:8px 18px;
     font-size:14px;color:#4a443b;transition:all .16s;
   }
   .chip:hover{border-color:#b9ae9b}
   .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip.sm{padding:6px 12px;font-size:12.5px}
+  .fb-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px}
+  .fb-meta{font-size:12.5px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+  .linkish{
+    background:none;border:0;padding:0 0 1px;color:var(--accent);font:inherit;font-size:13px;
+    cursor:pointer;border-bottom:1px solid rgba(43,74,112,.28);
+  }
+  .linkish:hover{color:#1d3552;border-bottom-color:rgba(43,74,112,.6)}
+  .fb-log{margin-top:20px;padding-top:16px;border-top:1px solid var(--hair)}
+  .fb-sum{font-size:13px;color:#2a2620;margin:0 0 6px;font-variant-numeric:tabular-nums}
+  .fb-leg{font-size:12px;color:#a89f90;margin:0 0 8px;letter-spacing:.02em}
+  .fb-line{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
+    color:var(--muted);line-height:2.05;margin:0;
+  }
   .thanks{font-size:15px;color:#2a2620;margin:0}
   .rep-actions{margin-top:34px}
 
@@ -126,6 +171,10 @@
     .drop{padding:38px 16px}
     .big{font-size:24px}
     .prose p{font-size:15.5px}
+    .fb-row{flex-wrap:wrap;gap:10px}
+    .fb-lab{width:100%}
+    .fb-btns{width:100%}
+    .fb-btns .chip{flex:1;text-align:center}
   }
   @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
   @media print{.brand,.rep-actions,.fb{display:none!important}.wrap{max-width:none;padding:0}}
@@ -141,15 +190,15 @@
     <h1 class="serif">请在无格子白纸上，<br>写下你最想说的或者最喜欢的一句话。</h1>
     <p class="hint">写好后拍一张，整句入镜。</p>
 
-    <button class="drop" id="drop" type="button">
+    <label class="drop" id="drop">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
         <path d="M14 3v5h5"/><path d="M9 13h6M9 16.5h4"/>
       </svg>
-      <div class="drop-t">上传照片</div>
-      <p class="drop-s">点击选择，或把图片拖进来</p>
-      <input type="file" id="fileInput" accept="image/*">
-    </button>
+      <span class="drop-t">上传照片</span>
+      <span class="drop-s">拍照、从相册选，或把图片拖进来</span>
+      <input type="file" id="fileInput" accept="image/*" aria-label="拍照或选择一张手写照片">
+    </label>
 
     <label class="field" for="sentence">
       <span>原句</span>
@@ -182,13 +231,16 @@
     <div id="items"></div>
 
     <section class="fb" id="fb">
-      <h3>像不像你？</h3>
-      <div class="chips" id="chips">
-        <button class="chip" type="button" data-val="very" aria-pressed="false">像</button>
-        <button class="chip" type="button" data-val="partly" aria-pressed="false">有一点</button>
-        <button class="chip" type="button" data-val="off" aria-pressed="false">不像</button>
+      <button class="fb-open" id="fbOpen" type="button" aria-expanded="false" aria-controls="fbPanel">给这次的判断打个分</button>
+      <div class="fb-panel" id="fbPanel" hidden>
+        <div id="fbRows"></div>
+        <div class="fb-bar">
+          <button class="btn" id="fbSave" type="button" disabled>保存</button>
+          <button class="linkish" id="fbLogBtn" type="button" aria-expanded="false" aria-controls="fbLog" hidden>看记录</button>
+          <span class="fb-meta" id="fbMeta"></span>
+        </div>
+        <div class="fb-log" id="fbLog" hidden></div>
       </div>
-      <button class="btn" id="fbSubmit" type="button" disabled>提交</button>
     </section>
 
     <div class="rep-actions">
@@ -208,8 +260,8 @@
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
 
-  var state = { objectUrl: null, stats: null, text: "", vote: null };
-  var FB_HTML = $("#fb").innerHTML;
+  var state = { objectUrl: null, stats: null, text: "" };
+
 
   var errTimer = null;
   function warn(msg) {
@@ -227,21 +279,26 @@
   /* ================= 上传 ================= */
   var drop = $("#drop"), fileInput = $("#fileInput");
 
-  drop.addEventListener("click", function (e) { if (e.target !== fileInput) fileInput.click(); });
   fileInput.addEventListener("change", function () {
-    if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]);
-    fileInput.value = "";
+    var f = fileInput.files && fileInput.files[0];
+    if (f) handleFile(f);
+    fileInput.value = "";               // 同一张图还能再选一次
   });
   ["dragenter", "dragover"].forEach(function (ev) {
-    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("is-drag"); });
+    drop.addEventListener(ev, function (e) {
+      e.preventDefault(); e.stopPropagation(); drop.classList.add("is-drag");
+    });
   });
   ["dragleave", "drop"].forEach(function (ev) {
-    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("is-drag"); });
+    drop.addEventListener(ev, function (e) {
+      e.preventDefault(); e.stopPropagation(); drop.classList.remove("is-drag");
+    });
   });
   drop.addEventListener("drop", function (e) {
     var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (f) handleFile(f);
   });
+  /* 拖到页面其他位置也不要让浏览器跳走 */
   window.addEventListener("dragover", function (e) { e.preventDefault(); });
   window.addEventListener("drop", function (e) {
     e.preventDefault();
@@ -251,8 +308,8 @@
   });
 
   function handleFile(file) {
-    if (!file.type || file.type.indexOf("image/") !== 0) { warn("请上传图片文件（JPG / PNG）"); return; }
-    if (file.size > 15 * 1024 * 1024) { warn("图片太大了，压缩一下再试"); return; }
+    if (file.type && file.type.indexOf("image/") !== 0) { warn("请上传图片文件（JPG / PNG）"); return; }
+    if (file.size > 25 * 1024 * 1024) { warn("图片太大了，压缩一下再试"); return; }
     var url = URL.createObjectURL(file);
     var img = new Image();
     img.onload = function () {
@@ -260,7 +317,10 @@
       state.objectUrl = url;
       startFlow(img);
     };
-    img.onerror = function () { URL.revokeObjectURL(url); warn("这张图读不出来，换一张试试"); };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      warn("这张图打不开，换一张 JPG / PNG 试试");
+    };
     img.src = url;
   }
 
@@ -636,6 +696,27 @@
   }
 
   /* ================= 推演 ================= */
+  /* 年龄段：同一档位同时给出实际年龄与心理年龄，索引用于压缩存储 */
+  var BANDS = [
+    ["18–23", "17–21"],
+    ["21–26", "21–26"],
+    ["25–32", "26–31"],
+    ["30–37", "30–36"],
+    ["34–44", "34–42"]
+  ];
+
+  /* 所有分支阈值只在这里定义：文案和反馈选项共用，避免两边说法打架 */
+  var TH = {
+    slant: [3, 7],          /* 端正 / 前倾或回收 / 明显 */
+    pen: [0.3, 0.46],       /* 笔锋：匀净 / 有轻重 / 收放明显 */
+    dir: [0.115, 0.17],     /* 弯折：圆转 / 方圆之间 / 偏方 */
+    line: [0.45, 0.85],     /* 行距：紧 / 适中 / 宽 */
+    margin: [8, 16, 12],    /* 单行时的左右留白：少 / 中 / 多 */
+    charGap: [0.08, 0.45],  /* 字距：紧 / 适中 / 疏 */
+    stroke: [7.5, 12],      /* 笔画占字高：细 / 中 / 粗 */
+    align: [0.09, 0.22]     /* 字高低：齐 / 微起伏 / 落差大 */
+  };
+
   function derive(st, tx) {
     var strokePct = st.strokeRel * 100;
     var t = clamp((strokePct - 5.5) / 9, 0, 1);
@@ -644,15 +725,10 @@
     var lean = clamp(Math.abs(st.slant) / 12, 0, 1);
 
     var m = clamp(0.37 + 0.24 * t + 0.16 * s1 + 0.13 * d + 0.08 * lean, 0, 1);
-    var age, psycho;
-    if (m < 0.45) { age = "18–23"; psycho = "17–21"; }
-    else if (m < 0.56) { age = "21–26"; psycho = "21–26"; }
-    else if (m < 0.68) { age = "25–32"; psycho = "26–31"; }
-    else if (m < 0.80) { age = "30–37"; psycho = "30–36"; }
-    else { age = "34–44"; psycho = "34–42"; }
+    var ai = m < 0.45 ? 0 : m < 0.56 ? 1 : m < 0.68 ? 2 : m < 0.80 ? 3 : 4;
 
     return {
-      age: age, psycho: psycho,
+      age: BANDS[ai][0], psycho: BANDS[ai][1], ageIdx: ai, psyIdx: ai,
       lead: leadOf(st),
       personality: personalityOf(st),
       content: tx ? contentOf(tx) : null
@@ -675,20 +751,20 @@
     /* 1 倾斜 */
     var s = st.slant, a = Math.abs(s);
     var p1;
-    if (a < 3) {
+    if (a < TH.slant[0]) {
       p1 = "先说倾斜。你的字基本是正的，竖画不往两边倒，" +
         (Math.abs(st.skew) <= 0.8 ? "一整行写下来也不见飘。" : "只是整行" + (st.skew > 0 ? "略微往上走。" : "有一点点往下沉。"));
       p1 += "这种写法的人，情绪多半收在里面，遇事先在心里过一遍再说出口；规矩感强，不太把话说满，" +
         "好处是稳、不容易出错，代价是有时候别人摸不准你在想什么。";
-    } else if (s >= 3 && s < 7) {
+    } else if (s >= TH.slant[0] && s < TH.slant[1]) {
       p1 = "先说倾斜。你的字整体往前倾了大约 " + Math.round(s) + " 度，是那种愿意往人前凑一点的写法。";
       p1 += "前倾的人表达欲通常不低，想被听见，也容易被期待推着走；主动性是它的长处，代价就是偶尔急了一点，" +
         "话可能比判断先到。";
-    } else if (s >= 7) {
+    } else if (s >= TH.slant[1]) {
       p1 = "先说倾斜。你的字倾得很明显，差不多 " + Math.round(s) + " 度，几乎是在往前冲。";
       p1 += "这种笔势的人心里想什么，笔下就有什么，行动快过权衡，感染力强；相应地把情绪也放在前面，容易先热起来，" +
         "再回头收拾细节。";
-    } else if (s <= -7) {
+    } else if (s <= -TH.slant[1]) {
       p1 = "先说倾斜。你的字明显往回收，大约 " + Math.round(-s) + " 度。";
       p1 += "收着写的人把情绪放在自己那一边，先观察再表态，很少主动索取；稳是稳，只是不太容易让人走近，" +
         "也容易把需要说成不需要。";
@@ -700,21 +776,21 @@
 
     /* 2 笔锋与弯折 */
     var p2 = "再看笔锋和弯折。";
-    if (st.penCV > 0.46) {
+    if (st.penCV > TH.pen[1]) {
       p2 += "你起笔按得重、收笔提得轻，笔画的宽窄差拉得很开，收放都在外面——这是有锋芒的写法。";
       p2 += "它通常对应一种" + "「来了就认真、走时也干脆」的节奏：做事有轻重，情绪来得直接，该表态的时候不含糊；" +
         "但也意味着不太会藏，好的坏的一眼就看得出来。";
-    } else if (st.penCV > 0.3) {
+    } else if (st.penCV > TH.pen[0]) {
       p2 += "你的笔画有轻有重，但不夸张，起笔收笔都留了一点余地。";
       p2 += "这种笔势的人一般有分寸感：能用力的时候用力，该收的时候也收得住，不太会被人一眼看穿，也不至于让人猜。";
     } else {
       p2 += "你的笔画从头到尾粗细差不多，收笔不拖尾巴，压得住纸，但不使劲。";
       p2 += "匀净的线条通常属于内里平稳的人：情绪不太大起大落，做事按部就班；好处是可靠，代价是少一点冲劲。";
     }
-    if (st.dirConc > 0.17) {
+    if (st.dirConc > TH.dir[1]) {
       p2 += "转折处偏方，横是横、竖是竖，起收都咬得住，甚至有点硬。";
       p2 += "方折多的人原则性强，说一是一，做事干脆利落；只是认死理的时候也明显，不太容易被说服。";
-    } else if (st.dirConc > 0.115) {
+    } else if (st.dirConc > TH.dir[0]) {
       p2 += "转折方圆之间，该折的地方折，该转的地方转，笔画方向不算集中也不算散。";
       p2 += "这是比较有弹性的写法，通常对应" + "「讲原则但能商量」的性格，遇到冲突会先找台阶而不是硬碰。";
     } else {
@@ -728,10 +804,10 @@
     /* 3 行间距 + 字间距 */
     var p3 = "";
     if (st.lineGap != null) {
-      if (st.lineGap > 0.85) {
+      if (st.lineGap > TH.line[1]) {
         p3 += "行距很宽，中间差不多能塞下一整行字。";
         p3 += "行距松的人需要自己的空间，事情和情绪都要有缓冲区，被打断会不舒服；好处是不闷人，代价是节奏偏慢。";
-      } else if (st.lineGap > 0.45) {
+      } else if (st.lineGap > TH.line[0]) {
         p3 += "行距舒展，既不挤也不散。";
         p3 += "这个距离通常属于会安排的人：给自己留余地，也给事情留步骤，不至于手忙脚乱。";
       } else {
@@ -740,17 +816,17 @@
       }
     } else {
       var mgn = st.marginRatio * 100;
-      if (mgn > 16) p3 += "行距看不出来——只有一行字，那就看纸边的空白：两边各留了约 " + Math.round(mgn) + "%，留得相当宽。";
-      else if (mgn > 8) p3 += "行距看不出来——只有一行字，两边留白大约 " + Math.round(mgn) + "%，不多不少。";
+      if (mgn > TH.margin[1]) p3 += "行距看不出来——只有一行字，那就看纸边的空白：两边各留了约 " + Math.round(mgn) + "%，留得相当宽。";
+      else if (mgn > TH.margin[0]) p3 += "行距看不出来——只有一行字，两边留白大约 " + Math.round(mgn) + "%，不多不少。";
       else p3 += "行距看不出来——只有一行字，两边几乎没留白，字一直写到纸边。";
-      p3 += mgn > 12 ? "肯留白的人心里有退路，不把话说死；" : mgn > 8 ? "留白适中的人，做事通常有个度；" : "写满的人实在、投入，不太给自己留后手；";
+      p3 += mgn > TH.margin[2] ? "肯留白的人心里有退路，不把话说死；" : mgn > TH.margin[0] ? "留白适中的人，做事通常有个度；" : "写满的人实在、投入，不太给自己留后手；";
     }
 
     if (st.charGap != null) {
-      if (st.charGap > 0.45) {
+      if (st.charGap > TH.charGap[1]) {
         p3 += "字与字之间也隔得开，一个字是一个字，互不粘连。";
         p3 += "字距疏的人边界感强，人际上保持一点距离才自在，慢热，但认了就很稳。";
-      } else if (st.charGap > 0.08) {
+      } else if (st.charGap > TH.charGap[0]) {
         p3 += "字与字之间的距离适中，看得清是一个个独立的字。";
         p3 += "这种字距通常属于与人相处有分寸的人：亲近但不黏，独立但不冷。";
       } else {
@@ -765,20 +841,20 @@
 
     /* 4 风格 */
     var p4 = "最后是整体的风格。";
-    if (strokePct > 12) {
+    if (strokePct > TH.stroke[1]) {
       p4 += "你的笔画相对字高偏粗，占到了 " + f1(strokePct) + "%，下笔舍得用力，字有分量。";
       p4 += "笔重的字通常属于心里有底、也愿意被看见的人；只是用力过猛的时候，容易把情绪一起压进去。";
-    } else if (strokePct > 7.5) {
+    } else if (strokePct > TH.stroke[0]) {
       p4 += "笔画相对字高在 " + f1(strokePct) + "%，不粗不细，压得住纸又留着余地。";
       p4 += "这是比较松弛的力度，通常对应" + "「拿得起也放得下」的状态，不跟自己死磕。";
     } else {
       p4 += "笔画相对字高偏细，只有 " + f1(strokePct) + "%，落笔很轻。";
       p4 += "笔轻的人谨慎、敏感，习惯先确认再动手；好处是细，代价是容易反复，事情在心里过很多遍。";
     }
-    if (st.alignCV > 0.22) {
+    if (st.alignCV > TH.align[1]) {
       p4 += "字的高低落差明显，一行里有的起笔高、有的落笔低。";
       p4 += "这种不齐通常和状态有关：心不定、事太多的时候，笔下就跟着上下走。";
-    } else if (st.alignCV > 0.09) {
+    } else if (st.alignCV > TH.align[0]) {
       p4 += "字的高低有轻微起伏，但基本压在同一条线上。";
       p4 += "这种起伏更像活气，不是失控，说明写的时候情绪是流动的。";
     } else {
@@ -793,6 +869,57 @@
     P.push(p4);
 
     return P;
+  }
+
+  /* ---------- 反馈用的四句结论：与正文共用同一套阈值 ---------- */
+  function traitsOf(st) {
+    var R = [];
+
+    /* 倾斜 */
+    var a = Math.abs(st.slant), c1, k1;
+    if (a < TH.slant[0]) { k1 = 0; c1 = "字是正的，情绪收在里面"; }
+    else if (st.slant >= TH.slant[1]) { k1 = 1; c1 = "倾得明显，行动快过权衡"; }
+    else if (st.slant >= TH.slant[0]) { k1 = 2; c1 = "往前倾，表达欲不低"; }
+    else if (st.slant <= -TH.slant[1]) { k1 = 3; c1 = "明显往回收，不易让人走近"; }
+    else { k1 = 4; c1 = "稍往回收，先看后果"; }
+    R.push({ lab: "字的倾斜", claim: c1, code: k1, code2: 0 });
+
+    /* 笔锋 + 弯折：合成一行，读者很难把这两件事分开评 */
+    var c2a = st.penCV > TH.pen[1] ? "起笔重、收笔轻" : st.penCV > TH.pen[0] ? "有轻有重，留余地" : "粗细一致，不使劲";
+    var k2a = st.penCV > TH.pen[1] ? 2 : st.penCV > TH.pen[0] ? 1 : 0;
+    var c2b = st.dirConc > TH.dir[1] ? "转折偏方，讲原则" : st.dirConc > TH.dir[0] ? "方圆之间，能商量" : "圆转为主，好相处";
+    var k2b = st.dirConc > TH.dir[1] ? 2 : st.dirConc > TH.dir[0] ? 1 : 0;
+    R.push({ lab: "笔锋与转折", claim: c2a + "；" + c2b, code: k2a, code2: k2b });
+
+    /* 行距 + 字距 */
+    var c3a, k3a;
+    if (st.lineGap != null) {
+      if (st.lineGap > TH.line[1]) { c3a = "行距宽，要留空间"; k3a = 2; }
+      else if (st.lineGap > TH.line[0]) { c3a = "行距舒展"; k3a = 1; }
+      else { c3a = "行距紧，事排得满"; k3a = 0; }
+    } else {
+      var mgn = st.marginRatio * 100;
+      if (mgn > TH.margin[1]) { c3a = "留白很宽"; k3a = 3; }
+      else if (mgn > TH.margin[0]) { c3a = "留白适中"; k3a = 4; }
+      else { c3a = "写满纸面，不留后手"; k3a = 5; }
+    }
+    var c3b = "", k3b = 3;
+    if (st.charGap != null) {
+      if (st.charGap > TH.charGap[1]) { c3b = "；字距疏，边界感强"; k3b = 2; }
+      else if (st.charGap > TH.charGap[0]) { c3b = "；字距适中，有分寸"; k3b = 1; }
+      else { c3b = "；字距紧，重联结"; k3b = 0; }
+    }
+    R.push({ lab: "行距与字距", claim: c3a + c3b, code: k3a, code2: k3b });
+
+    /* 风格：力度 + 整齐 */
+    var sp = st.strokeRel * 100;
+    var c4a = sp > TH.stroke[1] ? "用笔偏重，字有分量" : sp > TH.stroke[0] ? "力度松弛" : "落笔轻，偏谨慎";
+    var k4a = sp > TH.stroke[1] ? 2 : sp > TH.stroke[0] ? 1 : 0;
+    var c4b = st.alignCV > TH.align[1] ? "字高低落差大" : st.alignCV > TH.align[0] ? "字略有起伏" : "字高低齐平";
+    var k4b = st.alignCV > TH.align[1] ? 2 : st.alignCV > TH.align[0] ? 1 : 0;
+    R.push({ lab: "整体风格", claim: c4a + "；" + c4b, code: k4a, code2: k4b });
+
+    return R;
   }
 
   /* ---------- 内容：句式 → 时间与人称 → 情绪与力度 ---------- */
@@ -945,30 +1072,176 @@
 
     $("#items").innerHTML = html;
 
-    state.vote = null;
-    $("#fb").innerHTML = FB_HTML;
-    bindFeedback();
+    $("#items").innerHTML = html;
+    buildFeedback(st, d);
   }
 
-  function bindFeedback() {
-    $$("#chips .chip").forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        $$("#chips .chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
-        chip.setAttribute("aria-pressed", "true");
-        state.vote = chip.getAttribute("data-val");
-        $("#fbSubmit").disabled = false;
-      });
-    });
+  /* ================= 反馈 + 本地记录 =================
+     存储格式（一个 key 一个数组，尽量省）：
+       { v:1, rec:[ [时间36进制, 形态码9位, 评价打包整数], ... ] }
+     形态码：实龄 / 心龄 / 倾斜 / 笔锋 / 弯折 / 行距 / 字距 / 力度 / 整齐，各一位数字。
+     评价：6 项各 0–3，用四进制打包成一个整数（最多 4^6-1 = 4095）。
+     一条记录约 30 字节；只保留最近 MAX_REC 条。 */
+  var STORE_KEY = "hwprof.v1";
+  var MAX_REC = 24;
+  var V_TEXT = ["像", "有一点", "不像"];
+  var V_MARK = ["✓", "~", "✗", "·"];
+  var fb = { votes: [0, 0, 0, 0, 0, 0], codes: "", savedIdx: null };
 
-    $("#fbSubmit").addEventListener("click", function () {
-      if (!state.vote) return;
-      try {
-        var key = "handwriting-profile-votes";
-        var arr = JSON.parse(localStorage.getItem(key) || "[]");
-        arr.push({ at: new Date().toISOString(), vote: state.vote, chars: state.text.length });
-        localStorage.setItem(key, JSON.stringify(arr.slice(-50)));
-      } catch (e) { /* 忽略 */ }
-      $("#fb").innerHTML = '<h3>像不像你？</h3><p class="thanks">已记下，谢谢。</p>';
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      var o = raw ? JSON.parse(raw) : null;
+      if (o && o.v === 1 && Array.isArray(o.rec)) return o;
+    } catch (e) { }
+    return { v: 1, rec: [] };
+  }
+  function saveStore(o) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(o)); return true; } catch (e) { return false; }
+  }
+  function storeBytes() {
+    try { return (localStorage.getItem(STORE_KEY) || "").length; } catch (e) { return 0; }
+  }
+  function packVotes(a) {
+    var n = 0;
+    for (var i = 0; i < a.length; i++) n = n * 4 + (a[i] | 0);   /* 与 unpackVotes 同向 */
+    return n;
+  }
+  function unpackVotes(n, len) {
+    var a = new Array(len);
+    for (var i = len - 1; i >= 0; i--) { a[i] = n % 4; n = (n - a[i]) / 4; }
+    return a;
+  }
+
+  function buildFeedback(st, d) {
+    var ts = traitsOf(st);
+    var rows = [
+      { lab: "实际年龄", claim: d.age + " 岁" },
+      { lab: "心理年龄", claim: d.psycho + " 岁" }
+    ].concat(ts);
+
+    /* 每项固定两位数字，拼成 10 位形态码：实龄 心龄 倾斜 笔锋 弯折 行距 字距 力度 整齐 */
+    fb.codes = "" + d.ageIdx + d.psyIdx + ts.map(function (t) {
+      return "" + t.code + t.code2;
+    }).join("");
+    fb.votes = [0, 0, 0, 0, 0, 0];
+    fb.savedIdx = null;
+
+    $("#fbRows").innerHTML = rows.map(function (r, i) {
+      return '<div class="fb-row" data-i="' + i + '">' +
+        '<div class="fb-lab"><b>' + r.lab + '</b><span>' + r.claim + '</span></div>' +
+        '<div class="fb-btns">' + V_TEXT.map(function (t, j) {
+          return '<button class="chip sm" type="button" data-v="' + j + '" aria-pressed="false">' + t + '</button>';
+        }).join("") + '</div>' +
+        '</div>';
+    }).join("");
+
+    $("#fbSave").disabled = true;
+    $("#fbSave").textContent = "保存";
+    $("#fbPanel").hidden = true;
+    $("#fbOpen").setAttribute("aria-expanded", "false");
+    $("#fbOpen").textContent = "给这次的判断打个分";
+    $("#fbLog").hidden = true;
+    $("#fbLog").innerHTML = "";
+    $("#fbLogBtn").hidden = true;
+    $("#fbLogBtn").textContent = "看记录";
+    $("#fbLogBtn").setAttribute("aria-expanded", "false");
+    refreshMeta();
+  }
+
+  function refreshMeta() {
+    var n = loadStore().rec.length;
+    $("#fbMeta").textContent = n ? "已存 " + n + " 条 · 约 " + storeBytes() + " 字节" : "";
+    $("#fbLogBtn").hidden = !n;
+  }
+
+  $("#fbOpen").addEventListener("click", function () {
+    var open = $("#fbPanel").hidden;
+    $("#fbPanel").hidden = !open;
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+    this.textContent = open ? "收起" : "给这次的判断打个分";
+    if (open) refreshMeta();
+  });
+
+  $("#fbRows").addEventListener("click", function (e) {
+    var chip = e.target && e.target.closest ? e.target.closest(".chip") : null;
+    if (!chip) return;
+    var row = chip.closest(".fb-row");
+    if (!row) return;
+    var i = +row.getAttribute("data-i");
+    $$(".chip", row).forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+    chip.setAttribute("aria-pressed", "true");
+    fb.votes[i] = +chip.getAttribute("data-v") + 1;   /* 1 像 / 2 有一点 / 3 不像，0 未评 */
+    $("#fbSave").disabled = false;
+    $("#fbSave").textContent = "保存";
+  });
+
+  $("#fbSave").addEventListener("click", function () {
+    var o = loadStore();
+    var rec = [Math.floor(Date.now() / 1000).toString(36), fb.codes, packVotes(fb.votes)];
+
+    if (fb.savedIdx != null && o.rec[fb.savedIdx]) {
+      o.rec[fb.savedIdx] = rec;             /* 同一份报告改了评价就覆盖，不重复记 */
+    } else {
+      o.rec.push(rec);
+      fb.savedIdx = o.rec.length - 1;
+    }
+    if (o.rec.length > MAX_REC) {
+      var cut = o.rec.length - MAX_REC;
+      o.rec = o.rec.slice(cut);
+      if (fb.savedIdx != null) fb.savedIdx -= cut;
+    }
+    var done = saveStore(o);
+    this.disabled = true;
+    this.textContent = done ? "已保存" : "存不下";
+    refreshMeta();
+    if (!$("#fbLog").hidden) renderLog();
+  });
+
+  $("#fbLogBtn").addEventListener("click", function () {
+    var el = $("#fbLog");
+    if (el.hidden) {
+      renderLog();
+      el.hidden = false;
+      this.textContent = "收起记录";
+      this.setAttribute("aria-expanded", "true");
+    } else {
+      el.hidden = true;
+      this.textContent = "看记录";
+      this.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  function renderLog() {
+    var o = loadStore(), rec = o.rec, el = $("#fbLog");
+    if (!rec.length) { el.innerHTML = '<p class="fb-sum">还没有记录。</p>'; return; }
+
+    var tally = [0, 0, 0], lines = [];
+    for (var i = rec.length - 1; i >= 0; i--) {
+      var r = rec[i], v = unpackVotes(r[2] | 0, 6), marks = "";
+      for (var j = 0; j < 6; j++) {
+        var k = v[j] | 0;
+        if (k) tally[k - 1]++;
+        marks += V_MARK[k];
+      }
+      var dt = new Date(parseInt(r[0], 36) * 1000);
+      var mm = ("0" + (dt.getMonth() + 1)).slice(-2), dd = ("0" + dt.getDate()).slice(-2);
+      var band = BANDS[+String(r[1]).charAt(0)];
+      lines.push(mm + "-" + dd + "  " + (band ? band[0] : "--") + "  " + marks);
+    }
+
+    el.innerHTML =
+      '<p class="fb-sum">像 ' + tally[0] + ' · 有一点 ' + tally[1] + ' · 不像 ' + tally[2] + '</p>' +
+      '<p class="fb-leg">依次：实龄 心龄 倾斜 笔锋 布局 风格　·　✓像　~有一点　✗不像　·未评</p>' +
+      '<p class="fb-line">' + lines.join("<br>") + '</p>' +
+      '<div class="fb-bar"><button class="linkish" id="fbClear" type="button">清空记录</button></div>';
+
+    $("#fbClear").addEventListener("click", function () {
+      if (!window.confirm("清空全部记录？")) return;
+      saveStore({ v: 1, rec: [] });
+      fb.savedIdx = null;
+      renderLog();
+      refreshMeta();
     });
   }
 
@@ -998,7 +1271,7 @@
       x += wch + 12;
     }
 
-    $("#sentence").value = text;
+    
     var url = cv.toDataURL("image/png");
     var img = new Image();
     img.onload = function () {
