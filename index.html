@@ -80,7 +80,12 @@
   .field:focus-within{border-bottom-color:var(--accent)}
 
   .row{display:flex;align-items:center;gap:18px;margin-top:24px;flex-wrap:wrap}
+  .row.tight{margin-top:16px}
   .err{color:#8f5622;font-size:13.5px;margin:14px 0 0;min-height:0}
+
+  .drop-thumb{display:block;width:76px;height:54px;object-fit:cover;margin:0 auto;
+    border:1px solid var(--hair);border-radius:8px;background:#fff}
+  .drop.is-ready{border-style:solid;border-color:#cfc6b6;background:#fdfbf7}
 
   .btn{
     border:0;border-radius:999px;padding:11px 26px;font-size:15px;font-weight:600;
@@ -191,12 +196,13 @@
     <p class="hint">写好后拍一张，整句入镜。</p>
 
     <label class="drop" id="drop">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg id="dropIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
         <path d="M14 3v5h5"/><path d="M9 13h6M9 16.5h4"/>
       </svg>
-      <span class="drop-t">上传照片</span>
-      <span class="drop-s">拍照、从相册选，或把图片拖进来</span>
+      <img class="drop-thumb" id="thumb" alt="" hidden>
+      <span class="drop-t" id="dropT">上传照片</span>
+      <span class="drop-s" id="dropS">拍照、从相册选，或把图片拖进来</span>
       <input type="file" id="fileInput" accept="image/*" aria-label="拍照或选择一张手写照片">
     </label>
 
@@ -208,6 +214,11 @@
     <p class="err" id="err" role="alert"></p>
 
     <div class="row">
+      <button class="btn" id="goBtn" type="button" disabled>开始分析</button>
+      <button class="quiet" id="skipBtn" type="button" disabled>只看字迹</button>
+    </div>
+
+    <div class="row tight">
       <button class="quiet" id="demoBtn" type="button">先看一份示例</button>
     </div>
   </section>
@@ -260,7 +271,7 @@
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
 
-  var state = { objectUrl: null, stats: null, text: "" };
+  var state = { objectUrl: null, stats: null, text: "", pending: null };
 
 
   var errTimer = null;
@@ -315,7 +326,7 @@
     img.onload = function () {
       if (state.objectUrl && state.objectUrl.indexOf("blob:") === 0) URL.revokeObjectURL(state.objectUrl);
       state.objectUrl = url;
-      startFlow(img);
+      stagePhoto(img, url);          /* 先不跑：等原句 */
     };
     img.onerror = function () {
       URL.revokeObjectURL(url);
@@ -323,6 +334,49 @@
     };
     img.src = url;
   }
+
+  /* ---------- 选好照片后停在这里，等用户打完原句 ---------- */
+  function stagePhoto(img, url) {
+    state.pending = img;
+    $("#thumb").src = url;
+    $("#thumb").hidden = false;
+    $("#dropIcon").hidden = true;
+    $("#dropT").textContent = "照片已选好";
+    $("#dropS").textContent = "点这里可以换一张";
+    $("#drop").classList.add("is-ready");
+    syncGo();
+  }
+
+  function resetStage() {
+    state.pending = null;
+    $("#thumb").hidden = true;
+    $("#thumb").src = "";
+    $("#dropIcon").hidden = false;
+    $("#dropT").textContent = "上传照片";
+    $("#dropS").textContent = "拍照、从相册选，或把图片拖进来";
+    $("#drop").classList.remove("is-ready");
+    syncGo();
+  }
+
+  /* 原句为空时「开始分析」不可点，避免又出现一份没有第 04 节的报告 */
+  function syncGo() {
+    var hasPic = !!state.pending;
+    var hasText = ($("#sentence").value || "").trim().length > 0;
+    $("#goBtn").disabled = !(hasPic && hasText);
+    $("#skipBtn").disabled = !hasPic;
+  }
+
+  function go() {
+    if (!state.pending) return;
+    startFlow(state.pending);
+  }
+
+  $("#sentence").addEventListener("input", syncGo);
+  $("#sentence").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !$("#goBtn").disabled) { e.preventDefault(); go(); }
+  });
+  $("#goBtn").addEventListener("click", go);
+  $("#skipBtn").addEventListener("click", go);
 
   /* ================= 形态测量 ================= */
   function measure(img) {
@@ -1246,7 +1300,11 @@
   }
 
   /* ================= 重来 / 示例 ================= */
-  $("#againBtn").addEventListener("click", function () { show("screen-intro"); });
+  $("#againBtn").addEventListener("click", function () {
+    $("#sentence").value = "";
+    resetStage();
+    show("screen-intro");
+  });
 
   function runDemo() {
     var W = 1320, H = 400;
